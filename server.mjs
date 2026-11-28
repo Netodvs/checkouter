@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createStoreThemes } from './store-themes.mjs';
 import { createCatalog } from './catalog.mjs';
 import { createWidgets } from './widgets.mjs';
@@ -12,17 +12,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hostedConfiguration } from './hosted-config.mjs';
+import { createAdminAuth } from './admin-auth.mjs';
 
 const port = Number(process.env.PORT || 4173);
 const hosted = Boolean(process.env.VERCEL);
 const {origin:hostedOrigin,themeOrigin,issues}=hostedConfiguration(process.env);
 if(issues.length)throw new Error('Variáveis inválidas: '+issues.join(', '));
 const origin = hosted ? hostedOrigin : 'http://localhost:' + port;
-const product = { name: 'Produto de demonstração', price: 12990, currency: 'BRL' };
 const env = process.env;
+const adminAuth=createAdminAuth(env);
 const tiktokReady = Boolean(env.TIKTOK_APP_ID && env.TIKTOK_APP_SECRET && env.TIKTOK_AUTH_URL);
-if(!hosted)await mkdir(new URL('./data/', import.meta.url), { recursive: true });
-const db = openDatabase(process.env.CHECKOUT_DB_PATH || fileURLToPath(new URL('./data/checkouter.sqlite', import.meta.url)),env.DATABASE_URL);
+if(!adminAuth.enabled)throw new Error('Configure SUPABASE_URL, SUPABASE_ANON_KEY e ADMIN_EMAIL.');
+const db = openDatabase(env.DATABASE_URL);
 db.exec(`
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, source TEXT, campaign TEXT, click_id TEXT);
@@ -43,7 +44,7 @@ function createThemeCheckout(lines,themeName) {
 }
 const liquidSites = new Map();
 let importedAssets;
-const routePrefix=id=>'/t/'+id+'.'+createHmac('sha256',env.ADMIN_PASSWORD || 'local').update(id).digest('hex').slice(0,24);
+const routePrefix=id=>'/t/'+id+'.'+createHmac('sha256',env.THEME_SIGNING_SECRET || 'local').update(id).digest('hex').slice(0,24);
 const themeOptions=id=>themeOrigin?{publicOrigin:themeOrigin,routePrefix:routePrefix(id),cartStore:persistentMap(db,'cart:'+id,86400000),importedAssets}:{};
 async function storageFile(name) {
   const dir=join(tmpdir(),'checkouter-themes');
@@ -135,7 +136,7 @@ async function deliverEvents() {
         data: { event_source: 'web', event_source_id: env.TIKTOK_PIXEL_ID, data: [{
           event: standard[row.name], event_id: row.id, event_time: Math.floor(Date.parse(row.created) / 1000),
           user: { ttclid: row.click_id }, page: { url: origin + '/checkout' },
-          properties: { currency: 'BRL', value: (catalog.quote(row.session)?.product.price ?? product.price) / 100 }
+          properties: { currency: 'BRL', ...(catalog.quote(row.session)?.product.price!=null && {value:catalog.quote(row.session).product.price/100}) }
         }] }
       });
       db.prepare("UPDATE events SET delivery='Enviado' WHERE id=?").run(row.id);
@@ -181,9 +182,6 @@ const assetTypes = {
   '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png'
 };
 
-const secretDigest=value=>createHash('sha256').update(value).digest();
-const isAdmin=req=>timingSafeEqual(secretDigest(req.headers.authorization || ''),
-  secretDigest('Basic '+Buffer.from('admin:'+env.ADMIN_PASSWORD).toString('base64')));
 const themeRouteFrom=path=>/^\/t\/([a-z0-9-]+)\.([a-f0-9]{24})(\/.*)?$/.exec(path);
 
 export default async function handler(req, res) {
@@ -211,10 +209,26 @@ export default async function handler(req, res) {
     if (await widgets.route(req, res, path, json, body, rawBody, redirect)) return;
     if (!localHost) return json(res, { error:'Página não encontrada.' }, 404);
     const customerApi=/^\/api\/(?:checkout(?:\/(?:event|complete))?|storefront(?:\/visit)?)$/.test(path) && !query.has('tema');
-    if(path==='/api/health' && req.method==='GET')return json(res,{ok:true,database:hosted?'postgresql':(env.DATABASE_URL?'postgresql':'sqlite')});
-    if(hosted && (path==='/' || (path.startsWith('/api/') && !customerApi)) && !isAdmin(req)){
-      res.setHeader('WWW-Authenticate','Basic realm="Checkouter", charset="UTF-8"');
-      return json(res,{error:'Entre com a conta administrativa.'},401);
+    if(path==='/api/health' && req.method==='GET')return json(res,{ok:true,database:'postgresql'});
+    const sameOrigin=req.headers.origin===origin || (!hosted && req.headers.origin==='http://127.0.0.1:'+port);
+    if(adminAuth.enabled && (path==='/login' || path==='/logout')){
+      const form=(invalid=false)=>{
+        res.writeHead(invalid?401:200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"});
+        return res.end(adminAuth.loginPage(invalid));
+      };
+      if(path==='/login' && req.method==='GET')return form();
+      if(req.method!=='POST' || !sameOrigin)return json(res,{error:'Origem inválida.'},403);
+      if(path==='/logout'){
+        try{await adminAuth.logout(req);}finally{res.setHeader('Set-Cookie',adminAuth.cookie('',0,hosted));return redirect(res,'/login');}
+      }
+      const input=new URLSearchParams((await rawBody(req,4096)).toString());
+      const session=await adminAuth.login(input.get('email'),input.get('password'));
+      if(!session)return form(true);
+      res.setHeader('Set-Cookie',adminAuth.cookie(session.access_token,session.expires_in,hosted));
+      return redirect(res,'/');
+    }
+    if(adminAuth.enabled && (path==='/' || (path.startsWith('/api/') && !customerApi)) && !await adminAuth.authorized(req)){
+      return path==='/' ? redirect(res,'/login') : json(res,{error:'Entre com a conta administrativa.'},401);
     }
     const adminWidget = /^\/api\/widget-admin\/([a-z0-9-]+)$/.exec(path);
     if (path === '/api/widget-admin/shopify-products' && req.method === 'GET') return json(res, await widgets.products(query.get('q')));
@@ -248,7 +262,14 @@ export default async function handler(req, res) {
     if (adminWidget && post) return json(res, await widgets.publish(adminWidget[1], await body(req, 150000)));
     if (path === '/api/storefront' && req.method === 'GET') return json(res, query.has('tema') ?
       {theme:storeThemes.get(query.get('tema')),products:storeThemes.publicProducts()} : storeThemes.storefront());
-    if (path === '/api/storefront/visit' && post) { storeThemes.visit(await body(req)); return json(res,{ok:true}); }
+    if (path === '/api/storefront/visit' && post) {
+      const {device}=await body(req);
+      const previous=cookie(req,'store_visit');
+      const id=/^[a-f0-9-]{36}$/i.test(previous || '')?previous:randomUUID();
+      storeThemes.visit({device,id});
+      if(id!==previous)res.setHeader('Set-Cookie','store_visit='+id+'; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400'+(hosted?'; Secure':''));
+      return json(res,{ok:true});
+    }
     if (path === '/api/store-themes' && req.method === 'GET') return json(res,{themes:storeThemes.listing(),stats:storeThemes.stats(),products:storeThemes.publicProducts(),library:[...liquidSites.values()].filter(site=>!site.copy).map(({id,name,url})=>({id,name,url})),previews:Object.fromEntries([...liquidSites.values()].map(({id,url})=>[id,url]))});
     if (path === '/api/store-themes' && post) return json(res,storeThemes.create(await body(req,2900000)),201);
     const libraryRoute=/^\/api\/store-themes\/library\/([a-z0-9-]+)$/.exec(path);
@@ -336,38 +357,7 @@ export default async function handler(req, res) {
       record(session, name);
       return json(res, { ok: true });
     }
-    if (path === '/api/checkout/complete' && post) {
-      const session = cookie(req, 'checkout');
-      if (!visits.get(session || '')) return json(res, { error: 'Abra o checkout novamente.' }, 400);
-      const { name, email, selectedBumps = [], method, variantId } = await body(req);
-      if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email) || email.length > 254) {
-        record(session, 'validation_error');
-        return json(res, { error: 'Informe um nome e um e-mail válidos.' }, 400);
-      }
-      let order = orders.get(session);
-      if (!order) {
-        const quote = catalog.quote(session) || catalog.storeQuote(session, catalog.buildQuote());
-        if (!Array.isArray(selectedBumps) || selectedBumps.some(id => !quote.bumps.some(item => item.id === id))) return json(res, { error: 'Oferta adicional inválida.' }, 400);
-        if (method && !quote.settings.methods.includes(method)) return json(res, { error: 'Meio de pagamento indisponível.' }, 400);
-        const variants = quote.product.variants || [];
-        const variant = variantId ? variants.find(item => item.id === variantId) : variants[0];
-        if (variantId && !variant) return json(res, { error:'Variante inválida.' }, 400);
-        order = { id: randomUUID(), variantId:variant?.id || '', amount: (variant?.price ?? quote.product.price) + quote.bumps.filter(item => selectedBumps.includes(item.id)).reduce((sum, item) => sum + item.price, 0) };
-        db.exec('BEGIN');
-        try {
-          db.prepare('INSERT INTO orders VALUES (?, ?, ?, ?, ?)').run(order.id, session, name.trim().slice(0, 100), order.amount, new Date().toISOString());
-          if (order.variantId) db.prepare('INSERT INTO order_product_variants VALUES (?,?)').run(order.id, order.variantId);
-          record(session, 'checkout_start');
-          record(session, 'payment_submit');
-          record(session, 'order_completed', order);
-          db.exec('COMMIT');
-        } catch (error) {
-          db.exec('ROLLBACK');
-          throw error;
-        }
-      }
-      return json(res, { id: order.id, amount: order.amount, variantId: order.variantId || db.prepare('SELECT variant_id FROM order_product_variants WHERE order_id=?').get(order.id)?.variant_id });
-    }
+    if (path === '/api/checkout/complete' && post) return json(res,{error:'Configure um gateway de pagamento para concluir pedidos.'},503);
     if (path === '/api/dashboard' && req.method === 'GET') {
       const days = [7, 30, 90].includes(Number(query.get('days'))) ? Number(query.get('days')) : 7;
       const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);

@@ -31,7 +31,7 @@ const money = cents => currency.format(cents / 100);
 const formatDate = date => clock.format(new Date(date));
 const eventNames = {
   checkout_view: 'Checkout visualizado', checkout_start: 'Checkout iniciado',
-  validation_error: 'Erro de validação', payment_submit: 'Pagamento simulado',
+  validation_error: 'Erro de validação', payment_submit: 'Envio de pagamento',
   order_completed: 'Pedido concluído', bump_selected: 'Order bump selecionado'
 };
 const pages = {
@@ -162,7 +162,7 @@ function Admin() {
           aria-label={sidebarOpen ? 'Recolher navegação' : 'Expandir navegação'} aria-expanded={sidebarOpen}>{sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</Button>
         <Button className="mobile-trigger icon-button" variant="ghost" onClick={() => setMobile(true)} aria-label="Abrir menu"><PanelLeftOpen size={18} /></Button>
         <span>Minha loja</span><span className="breadcrumb-slash">/</span><strong>{page.label}</strong>
-      </div><div className="actions"><Button className="header-search" variant="ghost" onClick={() => setSearchOpen(true)} aria-label="Buscar no painel"><Search size={16} /><span>Buscar</span><kbd>Ctrl K</kbd></Button><Status>Modo teste</Status></div></header>
+      </div><div className="actions"><Button className="header-search" variant="ghost" onClick={() => setSearchOpen(true)} aria-label="Buscar no painel"><Search size={16} /><span>Buscar</span><kbd>Ctrl K</kbd></Button><form method="post" action="/logout"><Button variant="ghost" type="submit">Sair</Button></form></div></header>
       <Dialog open={mobile} onOpenChange={setMobile}>
         <DialogContent className="mobile-menu shop-mobile-menu"><DialogTitle className="sr-only">Menu de administração</DialogTitle><DialogDescription className="sr-only">Navegação do Checkouter.</DialogDescription>{navigation(() => setMobile(false))}</DialogContent>
       </Dialog>
@@ -187,7 +187,7 @@ function Metrics({ data }) {
   const revenue = daily.reduce((sum, item) => sum + item.revenue, 0);
   const conversion = counts.checkout_view ? counts.order_completed / counts.checkout_view : 0;
   const items = [
-    ['Receita simulada', money(revenue), 'Valor dos pedidos concluídos', Wallet],
+    ['Receita', money(revenue), 'Valor dos pedidos concluídos', Wallet],
     ['Pedidos de teste', counts.order_completed, 'Compras concluídas no período', ShoppingBag],
     ['Visitas ao checkout', counts.checkout_view, 'Sessões únicas registradas', Activity],
     ['Taxa de conversão', conversion.toLocaleString('pt-BR', { style: 'percent', maximumFractionDigits: 1 }), 'Pedidos por visita', Funnel]
@@ -209,7 +209,7 @@ function RevenueChart({ daily, days }) {
   const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const ticks = [...new Set([0, Math.round((days - 1) / 3), Math.round((days - 1) * 2 / 3), days - 1])];
   return <Surface className="revenue"><Heading title="Receita ao longo do tempo" detail="Valor dos pedidos de teste no período" />
-    <svg viewBox="0 0 565 209" role="img" aria-label="Receita simulada por dia em UTC" className="chart">
+    <svg viewBox="0 0 565 209" role="img" aria-label="Receita por dia em UTC" className="chart">
       <defs><linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#71717a" stopOpacity=".4"/><stop offset="1" stopColor="#71717a" stopOpacity=".025"/></linearGradient></defs>
       {[0, 1, 2, 3, 4].map(i => { const y = 22 + i * 37.5; return <g key={i}><line x1="96" x2="542" y1={y} y2={y} className="chart-grid"/>
         <text x="2" y={y + 4} className="chart-label">{money(top * (4 - i) / 4)}</text></g>; })}

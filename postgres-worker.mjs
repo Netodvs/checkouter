@@ -1,9 +1,15 @@
 import {workerData} from 'node:worker_threads';
+import {readFileSync} from 'node:fs';
+import {rootCertificates} from 'node:tls';
 import pg from 'pg';
 
 const {port,connectionString}=workerData;
 pg.types.setTypeParser(20,value=>Number(value));
-const pool=new pg.Pool({connectionString,max:1,connectionTimeoutMillis:5000});
+const databaseUrl=new URL(connectionString);
+const supabase=databaseUrl.hostname.endsWith('.supabase.com') || databaseUrl.hostname.endsWith('.supabase.co');
+if(supabase)for(const name of ['sslmode','sslcert','sslkey','sslrootcert'])databaseUrl.searchParams.delete(name);
+const ssl=supabase ? {rejectUnauthorized:true,ca:[...rootCertificates,readFileSync(new URL('./supabase-ca.pem',import.meta.url),'utf8')]} : undefined;
+const pool=new pg.Pool({connectionString:databaseUrl.href,ssl,max:1,connectionTimeoutMillis:5000});
 pool.on('error',()=>{});
 let transaction;
 const configured=new WeakSet();

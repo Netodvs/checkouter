@@ -16,7 +16,10 @@ export function hostedConfiguration(env) {
   const issues=[];
   if(!origin)issues.push('APP_ORIGIN');
   if(!/^postgres(?:ql)?:\/\//i.test(env.DATABASE_URL || ''))issues.push('DATABASE_URL');
-  if((env.ADMIN_PASSWORD || '').length<16)issues.push('ADMIN_PASSWORD');
+  if(!httpsOrigin(env.SUPABASE_URL))issues.push('SUPABASE_URL');
+  if(!env.SUPABASE_ANON_KEY)issues.push('SUPABASE_ANON_KEY');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.ADMIN_EMAIL || ''))issues.push('ADMIN_EMAIL');
   if(env.THEME_ORIGIN && (!themeOrigin || themeOrigin===origin))issues.push('THEME_ORIGIN');
+  if(themeOrigin && (env.THEME_SIGNING_SECRET || '').length<32)issues.push('THEME_SIGNING_SECRET');
   return {origin,themeOrigin,issues};
 }

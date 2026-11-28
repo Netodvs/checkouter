@@ -1,10 +1,8 @@
-import { DatabaseSync } from 'node:sqlite';
 import { MessageChannel, Worker, receiveMessageOnPort } from 'node:worker_threads';
 
-// The checkout services use SQLite's synchronous statement interface locally.
-// On hosted instances a worker owns the PostgreSQL connection and transactions.
-export function openDatabase(filename, connectionString) {
-  if (!connectionString) return new DatabaseSync(filename);
+// The server uses synchronous statements while the worker owns the PostgreSQL connection.
+export function openDatabase(connectionString) {
+  if (!connectionString) throw new Error('DATABASE_URL não configurada.');
   const channel=new MessageChannel();
   const worker=new Worker(new URL('./postgres-worker.mjs',import.meta.url),{
     workerData:{port:channel.port2,connectionString},transferList:[channel.port2]

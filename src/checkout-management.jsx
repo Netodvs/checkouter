@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Copy, Image, LayoutTemplate, Palette, PanelTop, Type } from 'lucide-react';
-import { CheckoutPaymentForm, CheckoutVisual, paymentLabels } from './buyer-checkout.jsx';
+import { CheckoutPaymentForm, CheckoutVisual } from './buyer-checkout.jsx';
 import { EditorRow, EditorWorkspace, useEditorHistory } from './editor-workspace.jsx';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -65,13 +65,7 @@ export function ManageCheckout({ route, api }) {
   };
   const openCheckout = (id = '') => '/checkout' + (id ? '?produto=' + encodeURIComponent(id) : '');
   if (route === 'gateways') return <>{message}<Panel title="Gateway e meios de pagamento">
-    <form className="management-form" onSubmit={submit('gateways', { gateway: settings.gateway, methods: settings.methods })}>
-      <label>Gateway<select value={settings.gateway} onChange={event => change('gateway', event.target.value)}><option value="simulador">Simulador local</option></select></label>
-      <p className="subtle">Os meios selecionados aparecem no checkout de teste. O simulador não processa cobranças.</p>
-      <fieldset><legend>Meios de pagamento</legend>{Object.entries(paymentLabels).map(([key, label]) => <label className="check-label" key={key}>
-        <input type="checkbox" checked={settings.methods.includes(key)} onChange={event => change('methods', event.target.checked ? [...settings.methods, key] : settings.methods.filter(item => item !== key))} />{label}</label>)}</fieldset>
-      <Button className="primary-button fit" disabled={busy}>Salvar meios de pagamento</Button>
-    </form>
+    <p className="subtle">Nenhum gateway de pagamento conectado.</p>
   </Panel></>;
 
   if (route === 'dominio') return <>{message}<Panel title="Endereço do checkout">

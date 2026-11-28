@@ -101,11 +101,7 @@ export function PublicStore({ api }) {
     if (!data) return;
     document.title=data.theme.config.storeName;
     if(themeId)return;
-    try {
-      let id=sessionStorage.getItem('checkouter-store-visit');
-      if (!id) {id=crypto.randomUUID();sessionStorage.setItem('checkouter-store-visit',id);}
-      api('/api/storefront/visit',{id,device:matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop'}).catch(()=>{});
-    } catch {}
+    api('/api/storefront/visit',{device:matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop'}).catch(()=>{});
   },[api,data,themeId]);
   return data ? <StorefrontView config={data.theme.config} products={data.products}/> :
     <main className="theme-loading" role={error ? 'alert':'status'}>{error || 'Carregando loja…'}</main>;

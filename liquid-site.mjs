@@ -54,10 +54,7 @@ export function startLiquidStore({filename,themeId,themeName,storeThemes,catalog
       const records=liquidProducts(catalog.read().products);
       const match=/^\/products\/([^/]+?)(?:\.js)?$/.exec(path);
       const requestedHandle=match && decodeURIComponent(match[1]);
-      const previewProduct=url.searchParams.has('preview') && bundle.importedProduct
-        ? liquidProducts([bundle.importedProduct])[0] : null;
-      const product=match && (records.find(item=>item.handle===requestedHandle) ||
-        (previewProduct?.handle===requestedHandle ? previewProduct : null));
+      const product=match && records.find(item=>item.handle===requestedHandle);
       if(product&&url.searchParams.has('variant'))product.selected_or_first_available_variant=product.variants.find(item=>item.id===Number(url.searchParams.get('variant')))||product.selected_or_first_available_variant;
       if (product) product.options_with_values.forEach((option,index)=>{
         option.selected_value=product.selected_or_first_available_variant.options[index];
@@ -96,7 +93,7 @@ export function startLiquidStore({filename,themeId,themeName,storeThemes,catalog
       const customerTemplate=Object.hasOwn(customerTemplates,path) ? customerTemplates[path] : null;
       const pageType=path==='/'?'index':product?'product':path==='/cart'?'cart':path==='/collections/all'?'collection':
         listCollections?'list-collections':path==='/search'?'search':contact?'page':blog?'blog':customerTemplate || '404';
-      const productView=url.searchParams.get('view') ?? (product===previewProduct?'st-beauty':product?.template_suffix);
+      const productView=url.searchParams.get('view') ?? product?.template_suffix;
       const template=contact && bundle.hasTemplate('page.contact') ? 'page.contact' :
         product && /^[\w-]+$/.test(productView || '') && bundle.hasTemplate('product.'+productView) ? 'product.'+productView : pageType;
       const imported=template==='product.st-beauty';
@@ -115,7 +112,7 @@ export function startLiquidStore({filename,themeId,themeName,storeThemes,catalog
         blog:blog?{handle:'news',title:'Blog',url:path,articles:[],articles_count:0,all_tags:[],tags:[]}:null,
         linklists:{'main-menu':{links},footer:{links}},localization:{country:{currency:{iso_code:'BRL'}},language:{iso_code:'pt-BR'},available_countries:[],available_languages:[]},
         search:{performed:true,terms:escape(query),results:matches,results_count:matches.length,filters:[]},predictive_search:{performed:true,terms:escape(query),resources:{products:matches.slice(0,8),queries:[],collections:[],pages:[],articles:[]}},
-        recommendations:{performed:true,products:records.filter(item=>item!==product && (!imported || item.checkouterId!=='demo')).slice(0,4)},
+        recommendations:{performed:true,products:records.filter(item=>item!==product).slice(0,4)},
         current_page:1,canonical_url:origin+path,page_title:product?.title||escape(theme.config.storeName),checkouter_paginate:{pages:1,items:records.length,parts:[]},
         content_for_header:(theme.config.customCss ? '<link rel="stylesheet" href="/theme-custom.css">' : '')+(url.searchParams.get('canvas')==='desktop' ? '<style>@media(min-width:990px){#MainContent .splide-slideshow .slideshow__slide-desktop-height{height:min(var(--desktop-height),52vw)}}</style>' : '')+'<script>window.Shopify={designMode:'+String(url.searchParams.has('preview'))+',routes:{root:"/"},locale:"pt-BR",currency:{active:"BRL"}};</script>'
       });

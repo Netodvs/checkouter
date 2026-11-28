@@ -237,12 +237,10 @@ export function loadLiquidTheme(filename, assetsOrigin) {
   }
   const getTemplate=n=>read('templates/'+n+'.json')||read('templates/404.json');
   const hasTemplate=n=>sources.has('templates/'+n+'.liquid') || files.has('templates/'+n+'.json');
-  const importedProduct=hasTemplate('product.st-beauty') && existsSync(new URL('product.json',importedPath))
-    ? JSON.parse(readFileSync(new URL('product.json',importedPath),'utf8')) : null;
   const productTemplates=[...new Set([...files.keys()].flatMap(name=>{
     const match=/^templates\/product(?:\.([\w-]+))?\.(?:json|liquid)$/.exec(name);
     return match ? [match[1] || ''] : [];
-  }))].sort().map(suffix=>({suffix,previewHandle:suffix==='st-beauty' && importedProduct ? productHandle(importedProduct) : null}));
+  }))].sort().map(suffix=>({suffix}));
   const legacyIndex={order:savedSettings.content_for_index,sections:savedSettings.sections || {}};
   const staticSections=source=>[...source.matchAll(/{%-?\s*section\s+['"]([\w-]+)['"]\s*-?%}/g)].map(match=>match[1]);
   const group=async (source,context)=>(await Promise.all((source?.order||[]).map((id,index)=>{
@@ -326,7 +324,7 @@ export function loadLiquidTheme(filename, assetsOrigin) {
       return [{id,name,group:['Cabeçalho','Página inicial','Rodapé'][index],fields:getFields(schema.settings,row.settings),blocks}];
     });
   });
-  return {page,asset,editorSections,hasTemplate,productTemplates,importedProduct};
+  return {page,asset,editorSections,hasTemplate,productTemplates};
 }
 
 export function liquidProducts(items) {

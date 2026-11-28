@@ -65,7 +65,7 @@ export function CheckoutPaymentForm({ settings, bumps = [], selected = [], toggl
       {variants.map(item => <option key={item.id} value={item.id}>{item.name} · {money(item.price)}</option>)}
     </select></label>}
     <fieldset className="buyer-methods buyer-section"><legend>{compact ? 'Método de pagamento' : 'Pagamento'}</legend>
-      <p className="buyer-muted"><LockKeyhole size={13} aria-hidden="true"/>Pagamentos simulados neste ambiente.</p>
+      <p className="buyer-muted"><LockKeyhole size={13} aria-hidden="true"/>Pagamento indisponível enquanto nenhum gateway estiver conectado.</p>
       <div className="buyer-method-list">{settings.methods.map(key => <label key={key} className={method === key ? 'method-selected' : ''}>
         <input type="radio" name="method" value={key} checked={method === key} onChange={() => setMethod(key)}/>
         <span>{paymentLabels[key]}</span>{key === 'cartao' && <CreditCard size={20} strokeWidth={1.5} aria-hidden="true"/>}
@@ -76,8 +76,7 @@ export function CheckoutPaymentForm({ settings, bumps = [], selected = [], toggl
         onChange={event => toggleBump?.(item.id,event.target.checked)}/><span>{item.name}</span><strong>{money(item.price)}</strong></label>)}
     </fieldset>}
     {error && <p className="error-notice" role="alert">{error}</p>}
-    <Button className="buyer-pay" type="submit" disabled={busy || preview}>{busy ? 'Processando…' : (settings.payLabel || 'Simular pagamento') + (compact ? ' de ' + money(total) : '')}</Button>
-    <p className="buyer-test-note">Nenhuma cobrança será feita.</p>
+    <Button className="buyer-pay" type="submit" disabled>{(settings.payLabel || 'Pagar') + (compact ? ' ' + money(total) : '')}</Button>
   </form>;
 }
 

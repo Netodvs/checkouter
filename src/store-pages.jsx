@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, CreditCard, Globe, Package, Palette, ShoppingBag, SlidersHorizontal, Tag } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { paymentLabels } from './buyer-checkout.jsx';
 
 const price = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
 const checkoutUrl = id => '/checkout?produto=' + encodeURIComponent(id);
@@ -38,7 +37,7 @@ export function StorePages({ route, api }) {
   if (route === 'configuracoes') return <>
     <Section title="Checkout">
       <div className="store-settings-list">
-        <SettingLink icon={CreditCard} label="Gateways" detail={'Simulador local · ' + settings.methods.map(key => paymentLabels[key]).join(', ')} href="#gateways" />
+        <SettingLink icon={CreditCard} label="Gateways" detail="Nenhum gateway conectado" href="#gateways" />
         <SettingLink icon={Globe} label="Domínio do checkout" detail={settings.domain ? settings.domain + ' · Cadastrado' : 'Nenhum domínio personalizado cadastrado'} href="#dominio" />
         <SettingLink icon={Palette} label="Editor de checkout" detail={settings.style === 'compacto' ? 'Pagamento · estilo Stripe' : 'Loja · estilo Shopify'} href="#editor" />
       </div>

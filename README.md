@@ -1,13 +1,13 @@
 # Checkouter
 
-Com Node.js 22.18 ou superior, execute `npm start` e abra [o painel](http://localhost:4173). O [checkout de demonstração](http://localhost:4173/checkout) simula o pagamento e registra os eventos e pedidos em SQLite. A administração é local e usa o acesso ao computador. A interface React usa componentes shadcn e primitivas Animate UI. Para reaplicar a migração de componentes, execute `npx @animate-ui/cli@latest animate all`.
+Configure o Supabase conforme [DEPLOY.md](DEPLOY.md), execute `npm start` com Node 22 e abra [a página de login](http://localhost:4173/login).
 
 ## TikTok Ads
 
 1. No aplicativo aprovado do TikTok for Business, configure a URL de retorno `http://localhost:4173/api/tiktok/callback` e gere a URL de autorização do anunciante. Se alterar a porta, use a mesma porta na URL de retorno.
 2. Copie `.env.example` para `.env` e preencha `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET` e `TIKTOK_AUTH_URL`.
 3. Reinicie o servidor e use **Conectar com TikTok** na área **TikTok Ads**. Escolha uma conta autorizada para listar, pausar ou ativar campanhas padrão. A sessão do TikTok fica em memória e precisa ser refeita após reiniciar o servidor.
-4. Para habilitar a Events API, configure também `TIKTOK_PIXEL_ID` e `TIKTOK_EVENTS_TOKEN`. O servidor encaminha visualização, início e envio simulado de pagamento quando há um `ttclid`. Use um pixel de teste para a demonstração. A conclusão de um pedido simulado aparece localmente.
+4. Para habilitar a Events API, configure `TIKTOK_PIXEL_ID` e `TIKTOK_EVENTS_TOKEN`.
 
 Links com `utm_source`, `utm_campaign` e `ttclid` registram a atribuição na primeira visita da sessão de checkout.
 

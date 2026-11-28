@@ -2,10 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { parseShopifyProducts } from './shopify-products.mjs';
 
 const defaults = {
-  products: [{ id: 'demo', name: 'Produto de demonstração', price: 12990, type: 'principal', active: true, parent: '' }],
-  settings: { domain: '', gateway: 'simulador', methods: ['cartao'], style: 'loja', title: '', banner: '', image: '' }
+  products: [],
+  settings: { domain: '', gateway: '', methods: [], style: 'loja', title: '', banner: '', image: '' }
 };
-const methods = ['cartao', 'pix', 'boleto'];
 const asset = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 const fail = message => { throw Object.assign(new Error(message), { status: 400 }); };
 
@@ -18,7 +17,8 @@ export function createCatalog(db) {
   const writeQuote = db.prepare('INSERT INTO checkout_quotes VALUES (?, ?) ON CONFLICT(session) DO UPDATE SET value=excluded.value');
   const read = () => {
     const result = get.get();
-    return result ? JSON.parse(result.value) : structuredClone(defaults);
+    const state=result ? JSON.parse(result.value) : structuredClone(defaults);
+    return {...state,products:state.products.filter(item=>item.id!=='demo')};
   };
   const store = data => { save.run(JSON.stringify(data)); return data; };
   const string = (value, limit) => typeof value === 'string' ? value.trim().slice(0,limit) : '';
@@ -79,9 +79,7 @@ export function createCatalog(db) {
       }
     }
     if (area === 'gateways') {
-      if (input.gateway !== 'simulador' || !Array.isArray(input.methods) || !input.methods.length || input.methods.some(method => !methods.includes(method))) fail('Selecione pelo menos um meio de pagamento.');
-      settings.gateway = input.gateway;
-      settings.methods = [...new Set(input.methods)];
+      fail('Nenhum gateway de pagamento conectado.');
     }
     if (area === 'dominio') {
       const domain = typeof input.domain === 'string' ? input.domain.trim().toLowerCase() : '';

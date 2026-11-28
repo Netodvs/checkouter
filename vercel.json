@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "{dist/**,theme-assets/lifestyle-*.jpg,sdk-widget.js,postgres-worker.mjs,node_modules/pg*/**}",
+      "includeFiles": "{dist/**,theme-assets/lifestyle-*.jpg,sdk-widget.js,postgres-worker.mjs,supabase-ca.pem,node_modules/pg*/**}",
       "maxDuration": 60
     }
   },
