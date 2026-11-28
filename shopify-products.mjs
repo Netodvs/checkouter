@@ -3,7 +3,7 @@ import { parse } from 'csv-parse/sync';
 
 const invalid = message => Object.assign(new Error(message), { status:400 });
 const field = (row,...keys) => keys.map(key => row[key.toLowerCase()]).find(value => value != null && value !== '') || '';
-const handlePattern = /^[a-z0-9][a-z0-9-]{0,249}$/i;
+const handlePattern = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}™®-]{0,249}$/u;
 const image = value => /^https?:\/\/[^\s]+$/i.test(value) ? value.slice(0,1500) : '';
 const units = value => /^-?\d{1,8}$/.test(value) ? Number(value) : null;
 const price = value => /^\d+(?:\.\d{1,2})?$/.test(value) && Number(value) <= 1000000 ? Math.round(Number(value) * 100) : null;
@@ -24,7 +24,7 @@ export function parseShopifyProducts(csv) {
   if (rows.length > 30000) throw invalid('Importe até 30.000 linhas por arquivo.');
   const groups = new Map();
   for (const row of rows) {
-    const handle = field(row,'URL handle','Handle').toLowerCase();
+    const handle = field(row,'URL handle','Handle').normalize('NFC').toLowerCase();
     if (!groups.has(handle)) groups.set(handle,[]);
     groups.get(handle).push(row);
   }
