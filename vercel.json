@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "{dist/**,theme-assets/lifestyle-*.jpg,sdk-widget.js,postgres-worker.mjs,node_modules/pg*/**}",
+      "maxDuration": 60
+    }
+  },
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "/assets/$1" },
+    { "src": "/(.*)", "dest": "/api/index?__checkouter_path=$1" }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "checkouter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "build": "vite build",
+    "prestart": "npm run build"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@animate-ui/react": "^2.4.6",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@shopify/polaris-icons": "^9.3.1",
+    "adm-zip": "^0.6.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cn": "^0.5.2",
+    "csv-parse": "^7.0.3",
+    "liquidjs": "^10.30.1",
+    "lucide-react": "^1.83.0",
+    "motion": "^14.14.0",
+    "pg": "^8.23.1",
+    "radix-ui": "^1.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  }
+}
